@@ -4,6 +4,7 @@ from locale import setlocale, LC_ALL, atof, atoi
 import subprocess
 
 import dateutil.parser
+import pytest
 
 from tests import VRTX_CSV, VRTX_MISSING_CSV, SPY_DAILY
 
@@ -57,6 +58,28 @@ def test_cli_array():
     converted = json.loads(result.stdout.decode("utf-8"))
     assert converted[0][3] == "Low", converted[0]
     assert converted[-1][-1] == 790881, converted[-1]
+
+
+@pytest.mark.parametrize(("data", "args", "expected"), [
+    (b"a,b\n", [], [["a", "b"]]),
+    (b"a,b\n\n", [], [["a", "b"]]),
+    (b"", [], []),
+    (b"", ["-f", "b,a"], [["b", "a"]]),
+    (b"a,b\n1,2\n", ["-f", "b,a"], [["b", "a"], ["2", "1"]]),
+])
+def test_cli_array_header(data, args, expected):
+    result = subprocess.run(
+        ["python", "-m", "csvprogs.csv2json", "--array", "-H", *args],
+        input=data, capture_output=True, check=True)
+    assert json.loads(result.stdout) == expected
+
+
+def test_empty_input_with_types_but_no_fields():
+    result = subprocess.run(
+        ["python", "-m", "csvprogs.csv2json", "--array", "-H", "-t", "int"],
+        input=b"", capture_output=True, check=False)
+    assert result.returncode == 1
+    assert b"Length of type names" in result.stderr
 
 
 def test_bad_type_info():

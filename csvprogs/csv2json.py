@@ -123,7 +123,7 @@ def main():
         reader = csv.DictReader(inf, delimiter=options.insep)
 
         if not options.inputfields:
-            options.inputfields = reader.fieldnames
+            options.inputfields = reader.fieldnames or []
 
         try:
             generate_type_converters(options)
@@ -161,10 +161,9 @@ def translate(reader, options, outf):
 
     result = []
     result.append("[\n    ")
-    if options.emit_arrays and options.array_header:
-        result.append(json.dumps(options.inputfields))
-        result.append(",\n    ")
     rows = []
+    if options.emit_arrays and options.array_header and options.inputfields:
+        rows.append(json.dumps(options.inputfields))
     for row in reader:
         if options.typenames:
             for k in options.inputfields:
