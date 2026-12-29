@@ -1,5 +1,7 @@
 #!/usr/bin/env python
 
+import csv
+import io
 import subprocess
 
 from tests import FIRST, SECOND, MERGED, SECOND_SHORT, MERGED_SHORT, EMPTY, MERGED_SECS
@@ -15,6 +17,26 @@ def test_merge():
     assert result.returncode == 0
     with open(MERGED, "rb") as merged:
         assert result.stdout == merged.read()
+
+def test_merge_without_date_keys(tmp_path):
+    first = tmp_path / "first.csv"
+    second = tmp_path / "second.csv"
+    first.write_text("id,name\n1,Ada\n3,Lin\n", encoding="utf-8")
+    second.write_text("id,name\n2,Max\n", encoding="utf-8")
+    result = subprocess.run(["python", "-m", "csvprogs.csvmerge",
+        "-k", "id", first, second], stdout=subprocess.PIPE, text=True)
+    assert result.returncode == 0
+    assert list(csv.DictReader(io.StringIO(result.stdout))) == [
+        {"id": "1", "name": "Ada"},
+        {"id": "2", "name": "Max"},
+        {"id": "3", "name": "Lin"},
+    ]
+
+def test_merge_header_only():
+    result = subprocess.run(["python", "-m", "csvprogs.csvmerge",
+        "-k", "time", "-d", "time", EMPTY], stdout=subprocess.PIPE)
+    assert result.returncode == 0
+    assert result.stdout.strip() == b"time,close"
 
 def test_merge_empty():
     result = subprocess.run(["python", "-m", "csvprogs.csvmerge",

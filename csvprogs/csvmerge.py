@@ -152,11 +152,9 @@ def merge(keys, date_keys, readers, writer, date_format):
             key = construct_key(row, keys, date_keys)
             rows[rdr] = (key, sorted(row.items()), rdr)
 
-    if date_format:
-        fmt = date_format
-    else:
+    if rows and date_keys and not date_format:
         # punt, pick one of the input formats
-        fmt = formats.pop()
+        date_format = formats.pop()
 
     while True:
         if not rows:
@@ -166,7 +164,7 @@ def merge(keys, date_keys, readers, writer, date_format):
         # Back to dict form for writing...
         row = dict(row)
         for k in date_keys:
-            row[k] = row[k].strftime(fmt)
+            row[k] = row[k].strftime(date_format)
         writer.writerow(row)
 
         # Fill in the now stale slot with the next row.
